@@ -43,18 +43,17 @@ public class Slicer : MonoBehaviour
         Vector3 side2 = _triggerExitTipPosition - _triggerEnterBasePosition;
         Vector3 normal = Vector3.Cross(side1, side2).normalized;
 
-        Vector3 planeLocalNormal = (collider.gameObject.transform.localToWorldMatrix.transpose * normal).normalized;
-        Vector3 planeLocalPosition = collider.gameObject.transform.InverseTransformPoint(_triggerEnterTipPosition);
+        Vector3 planeWorldNorm = normal.normalized;
+        Vector3 planeWorldPos = _triggerEnterTipPosition;
 
         // Create plane and set normal and pos
-        Plane plane = new ();
-        plane.SetNormalAndPosition(planeLocalNormal, planeLocalPosition);
+        Plane plane = new (planeWorldNorm, planeWorldPos);
 
         // split the triangles
-        SplitTriangles(plane, collider.gameObject, planeLocalNormal, planeLocalPosition);
+        SplitTriangles(plane, collider.gameObject, planeWorldNorm, planeWorldPos);
     }
 
-    void SplitTriangles(Plane plane, GameObject gameObject, Vector3 planeLocalNormal, Vector3 planeLocalPosition)
+    void SplitTriangles(Plane plane, GameObject gameObject, Vector3 planeWorldNorm, Vector3 planeWorldPos)
     {
         var mesh = gameObject.GetComponent<MeshFilter>().mesh;
 
@@ -63,9 +62,10 @@ public class Slicer : MonoBehaviour
             var index2 = mesh.triangles[i + 1];
             var index3 = mesh.triangles[i + 2];
 
-            Vector3 vert1 = mesh.vertices[index1];
-            Vector3 vert2 = mesh.vertices[index2];
-            Vector3 vert3 = mesh.vertices[index3];
+            Transform transform = gameObject.transform;
+            Vector3 vert1 = transform.TransformPoint(mesh.vertices[index1]);
+            Vector3 vert2 = transform.TransformPoint(mesh.vertices[index2]);
+            Vector3 vert3 = transform.TransformPoint(mesh.vertices[index3]);
 
             bool vert1side = plane.GetSide(vert1);
             bool vert2side = plane.GetSide(vert2);
@@ -81,8 +81,8 @@ public class Slicer : MonoBehaviour
             if (vert1side == vert2side)
             {
                 //ray 2 -> ray 3 (clockwise order matters)
-                var Q = planeLocalPosition;
-                var n = planeLocalNormal;
+                var Q = planeWorldPos;
+                var n = planeWorldNorm;
                 var P = vert2;
                 var d = vert3 - vert2;
                 float t = Vector3.Dot((Q-P),n) / Vector3.Dot(d,n);
