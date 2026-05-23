@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class Slicer : MonoBehaviour
 {
+    public MeshCreator meshCreator;
     public GameObject _tip;
     public GameObject _base;
     // fields present to create infinite slicing plane
@@ -11,22 +12,12 @@ public class Slicer : MonoBehaviour
     Vector3 _triggerEnterBasePosition;
     Vector3 _triggerExitTipPosition;
 
+    List<Vector3> positiveVerts = new();
+    List<Vector3> negativeVerts = new();
+    List<int> positiveTris = new();
+    List<int> negativeTris = new();
+
     public List<Vector3> gizmos = new();
-    
-    void Start()
-    {
-        
-    }
-
-    void Update()
-    {
-        
-    }
-
-    void HelperMethod()
-    {
-        
-    }
 
     void OnTriggerEnter(Collider collider)
     {
@@ -81,14 +72,51 @@ public class Slicer : MonoBehaviour
             if (vert1side == vert2side)
             {
                 //ray 2 -> ray 3 (clockwise order matters)
-                var Q = planeWorldPos;
-                var n = planeWorldNorm;
-                var P = vert2;
-                var d = vert3 - vert2;
-                float t = Vector3.Dot((Q-P),n) / Vector3.Dot(d,n);
-                Vector3 intersection1 = P + t*d;
+                var Q1 = planeWorldPos;
+                var n1 = planeWorldNorm;
+                var P1 = vert2;
+                var d1 = vert3 - vert2;
+                float t1 = Vector3.Dot((Q1-P1),n1) / Vector3.Dot(d1,n1);
+                Vector3 intersection1 = P1 + t1*d1;
                 gizmos.Add(intersection1);
+
+                //ray 3 -> ray 1 (clockwise order matters)
+                var Q2 = planeWorldPos;
+                var n2 = planeWorldNorm;
+                var P2 = vert3;
+                var d2 = vert1 - vert3;
+                float t2 = Vector3.Dot((Q2 - P2), n2) / Vector3.Dot(d2, n2);
+                Vector3 intersection2 = P2 + t2 * d2;
+                gizmos.Add(intersection2);
+
+                // create new winding order triangles
+                // TODO: PAY ATTENTION TO WINDING ORDER
+                // top tri
+
+                
             }
+        }
+        // After postive and negative vertex and tri arrays have been created
+        // destory collision mesh and create two new ones
+        meshCreator.CreateMesh(positiveVerts.ToArray(), positiveTris.ToArray());
+        meshCreator.CreateMesh(negativeVerts.ToArray(), negativeTris.ToArray());
+        // clear vert and tri arrays?
+    }
+
+    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, List<Vector3> verticies, List<int> triangles)
+    {
+        // add verts
+        foreach (var vert in new Vector3[] { vert1, vert2, vert3 })
+        {
+            int index = verticies.IndexOf(vert);
+            // if index not found add new vert
+            if (index == -1)
+            {
+                verticies.Add(vert);
+                index = verticies.Count - 1;
+            }
+            // add index for triangle
+            triangles.Add(index);
         }
     }
 
