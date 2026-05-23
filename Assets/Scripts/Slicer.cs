@@ -1,3 +1,5 @@
+using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Slicer : MonoBehaviour
@@ -8,6 +10,8 @@ public class Slicer : MonoBehaviour
     Vector3 _triggerEnterTipPosition;
     Vector3 _triggerEnterBasePosition;
     Vector3 _triggerExitTipPosition;
+
+    public List<Vector3> gizmos = new();
     
     void Start()
     {
@@ -39,21 +43,21 @@ public class Slicer : MonoBehaviour
         Vector3 side2 = _triggerExitTipPosition - _triggerEnterBasePosition;
         Vector3 normal = Vector3.Cross(side1, side2).normalized;
 
-        // tranfer our slicing plane's normal and position from slicer's local space to world space
-        Vector3 planeWorldNormal = (collider.gameObject.transform.localToWorldMatrix.transpose * normal).normalized;
-        Vector3 planeWorldPosition = collider.gameObject.transform.InverseTransformPoint(_triggerEnterTipPosition);
+        Vector3 planeLocalNormal = (collider.gameObject.transform.localToWorldMatrix.transpose * normal).normalized;
+        Vector3 planeLocalPosition = collider.gameObject.transform.InverseTransformPoint(_triggerEnterTipPosition);
 
         // Create plane and set normal and pos
         Plane plane = new ();
-        plane.SetNormalAndPosition(planeWorldNormal, planeWorldPosition);
+        plane.SetNormalAndPosition(planeLocalNormal, planeLocalPosition);
 
         // split the triangles
-        SplitTriangles(plane, collider.gameObject, planeWorldNormal, planeWorldPosition);
+        SplitTriangles(plane, collider.gameObject, planeLocalNormal, planeLocalPosition);
     }
 
-    void SplitTriangles(Plane plane, GameObject gameObject, Vector3 planeWorldNormal, Vector3 planeWorldPosition)
+    void SplitTriangles(Plane plane, GameObject gameObject, Vector3 planeLocalNormal, Vector3 planeLocalPosition)
     {
         var mesh = gameObject.GetComponent<MeshFilter>().mesh;
+
         for (int i = 0; i < mesh.triangles.Length; i += 3) {
             int index1 = mesh.triangles[i];
             var index2 = mesh.triangles[i + 1];
@@ -63,15 +67,9 @@ public class Slicer : MonoBehaviour
             Vector3 vert2 = mesh.vertices[index2];
             Vector3 vert3 = mesh.vertices[index3];
 
-            bool vert1side = plane.GetDistanceToPoint(vert1) >= 0 ? true : false;
-            bool vert2side = plane.GetDistanceToPoint(vert2) >= 0 ? true : false;
-            bool vert3side = plane.GetDistanceToPoint(vert3) >= 0 ? true : false;
-
-            Debug.Log(
-    $"v1: {plane.GetDistanceToPoint(vert1)} | " +
-    $"v2: {plane.GetDistanceToPoint(vert2)} | " +
-    $"v3: {plane.GetDistanceToPoint(vert3)}"
-);
+            bool vert1side = plane.GetSide(vert1);
+            bool vert2side = plane.GetSide(vert2);
+            bool vert3side = plane.GetSide(vert3);
 
             // case all verts are on same side
             if (vert1side == vert2side && vert2side == vert3side) {
@@ -83,10 +81,23 @@ public class Slicer : MonoBehaviour
             if (vert1side == vert2side)
             {
                 //ray 2 -> ray 3 (clockwise order matters)
-                Vector3 side1 = vert3 - vert2;
-                float t = Vector3.Dot(planeWorldPosition - vert2, planeWorldNormal) / Vector3.Dot(side1, planeWorldNormal);
-                Vector3 intersection1 = planeWorldPosition + t * side1;
+                var Q = planeLocalPosition;
+                var n = planeLocalNormal;
+                var P = vert2;
+                var d = vert3 - vert2;
+                float t = Vector3.Dot((Q-P),n) / Vector3.Dot(d,n);
+                Vector3 intersection1 = P + t*d;
+                gizmos.Add(intersection1);
             }
+        }
+    }
+
+    void OnDrawGizmos()
+    {
+        Gizmos.color = (Color.red);
+        foreach (var gizmos in gizmos)
+        {
+            Gizmos.DrawSphere(gizmos, 0.1f);
         }
     }
 }
