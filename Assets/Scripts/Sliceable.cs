@@ -2,9 +2,9 @@ using UnityEngine;
 
 public class Sliceable : MonoBehaviour
 {
-    Mesh mesh;
-    Vector3[] verticies = { new(0, 1, 0), new(1, 0, 0), new(0, 0, 0) };
-    int[] triangles = new int[] { 0, 1, 2 };
+    public Mesh mesh;
+    public Vector3[] verticies = { new(0, 1, 0), new(1, 0, 0), new(0, 0, 0) };
+    public int[] triangles = new int[] { 0, 1, 2 };
 
     void Start()
     {
@@ -13,8 +13,11 @@ public class Sliceable : MonoBehaviour
             vertices = verticies,
             triangles = triangles
         };
-        //mesh.RecalculateNormals();
         GetComponent<MeshFilter>().mesh = mesh;
+        MeshCollider meshCollider = GetComponent<MeshCollider>();
+        meshCollider.sharedMesh = mesh;
+        meshCollider.convex = true;
+        meshCollider.isTrigger = true;
     }
 
     void Update()
