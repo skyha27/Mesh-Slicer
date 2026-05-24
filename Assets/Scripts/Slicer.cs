@@ -27,7 +27,9 @@ public class Slicer : MonoBehaviour
     public MeshData positiveMesh = new();
     public MeshData negativeMesh = new();
 
-    public List<Vector3> gizmos = new();
+    public List<Vector3> gizmosRed = new();
+    public List<Vector3> gizmosBlue = new();
+
 
     void OnTriggerEnter(Collider collider)
     {
@@ -82,22 +84,18 @@ public class Slicer : MonoBehaviour
             // case vert 1 and 2 are on same side
             else if (vert1side == vert2side)
             {
-                //ray 2 -> ray 3 (clockwise order matters)
                 Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm);
 
-                //ray 3 -> ray 1 (clockwise order matters)
-                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert3 - vert1), planeWorldNorm);
-
-                // Create new triangles (clockwise winding order)
-                // top triangles
                 AddTriangle(vert1, vert2, intersection1, vert1side);
                 AddTriangle(vert1, intersection1, intersection2, vert1side);
-                // bottom triangle
-                AddTriangle(intersection2, intersection1, vert3, vert3side);
+
+                AddTriangle(intersection2, intersection1, vert3, !vert1side);
             }
 
             // case vert 2 and vert 3 are on same side
-            else if (vert2side == vert3side) {
+            else if (vert2side == vert3side)
+            {
                 Vector3 intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
                 Vector3 intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
 
@@ -113,8 +111,8 @@ public class Slicer : MonoBehaviour
                 Vector3 intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
                 Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
 
-                AddTriangle(vert3, vert1, intersection1, vert1side);
-                AddTriangle(vert3, intersection1, intersection2, vert1side);
+                AddTriangle(vert3, vert1, intersection1, vert3side);
+                AddTriangle(vert3, intersection1, intersection2, vert3side);
 
                 AddTriangle(intersection2, intersection1, vert2, vert2side);
             }
@@ -143,7 +141,7 @@ public class Slicer : MonoBehaviour
     {
         float denominator = Vector3.Dot(d, n);
         // NaN check
-        if (denominator < 0.001) return P;
+        if (Mathf.Abs(denominator) < 0.001) return P;
         float t = Vector3.Dot((Q - P), n) / Vector3.Dot(d, n);
         return P + t * d;
     }
@@ -174,7 +172,12 @@ public class Slicer : MonoBehaviour
     void OnDrawGizmos()
     {
         Gizmos.color = (Color.red);
-        foreach (var gizmos in gizmos)
+        foreach (var gizmos in gizmosRed)
+        {
+            Gizmos.DrawSphere(gizmos, 0.1f);
+        }
+        Gizmos.color = Color.blue;
+        foreach (var gizmos in gizmosBlue)
         {
             Gizmos.DrawSphere(gizmos, 0.1f);
         }
