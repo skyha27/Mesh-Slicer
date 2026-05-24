@@ -187,7 +187,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ca77cc575452c9b44b48b367c5123963, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Slicer
-  meshCreator: {fileID: 0}
+  meshCreator: {fileID: 755492519}
   _tip: {fileID: 1210304386}
   _base: {fileID: 104895001}
   gizmos: []

@@ -2,6 +2,18 @@ using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
 
+public class MeshData
+{
+    public List<Vector3> verticies;
+    public List<int> triangles;
+
+    public MeshData()
+    {
+        verticies = new List<Vector3>();
+        triangles = new List<int>();
+    }
+}
+
 public class Slicer : MonoBehaviour
 {
     public MeshCreator meshCreator;
@@ -12,10 +24,8 @@ public class Slicer : MonoBehaviour
     Vector3 _triggerEnterBasePosition;
     Vector3 _triggerExitTipPosition;
 
-    List<Vector3> positiveVerts = new();
-    List<Vector3> negativeVerts = new();
-    List<int> positiveTris = new();
-    List<int> negativeTris = new();
+    public MeshData positiveMesh = new();
+    public MeshData negativeMesh = new();
 
     public List<Vector3> gizmos = new();
 
@@ -64,59 +74,100 @@ public class Slicer : MonoBehaviour
 
             // case all verts are on same side
             if (vert1side == vert2side && vert2side == vert3side) {
-
+                bool positiveSide = vert1side;
+                // Add the single triangle
+                AddTriangle(vert1, vert2, vert3, positiveSide);
             }
 
-            // solve for intersection points; help: page 168 on graphics textbook
             // case vert 1 and 2 are on same side
-            if (vert1side == vert2side)
+            else if (vert1side == vert2side)
             {
                 //ray 2 -> ray 3 (clockwise order matters)
-                var Q1 = planeWorldPos;
-                var n1 = planeWorldNorm;
-                var P1 = vert2;
-                var d1 = vert3 - vert2;
-                float t1 = Vector3.Dot((Q1-P1),n1) / Vector3.Dot(d1,n1);
-                Vector3 intersection1 = P1 + t1*d1;
-                gizmos.Add(intersection1);
+                Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
 
                 //ray 3 -> ray 1 (clockwise order matters)
-                var Q2 = planeWorldPos;
-                var n2 = planeWorldNorm;
-                var P2 = vert3;
-                var d2 = vert1 - vert3;
-                float t2 = Vector3.Dot((Q2 - P2), n2) / Vector3.Dot(d2, n2);
-                Vector3 intersection2 = P2 + t2 * d2;
-                gizmos.Add(intersection2);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
 
-                // create new winding order triangles
-                // TODO: PAY ATTENTION TO WINDING ORDER
-                // top tri
+                // Create new triangles (clockwise winding order)
+                // top triangles
+                AddTriangle(vert1, vert2, intersection1, vert1side);
+                AddTriangle(vert1, intersection1, intersection2, vert1side);
+                // bottom triangle
+                AddTriangle(intersection2, intersection1, vert3, vert3side);
+            }
 
-                
+            // case vert 2 and vert 3 are on same side
+            else if (vert2side == vert3side) {
+                Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert1 - vert3), planeWorldNorm);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+
+                AddTriangle(vert2, vert3, intersection1, vert2side);
+                AddTriangle(vert2, intersection1, intersection2, vert2side);
+
+                AddTriangle(intersection2, intersection1, vert1, vert1side);
+            }
+
+            // case vert 3 and vert 1 are on same side
+            else if (vert1side == vert3side)
+            {
+                Vector3 intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert3 - vert2), planeWorldNorm);
+
+                AddTriangle(vert3, vert1, intersection1, vert1side);
+                AddTriangle(vert3, intersection1, intersection2, vert1side);
+
+                AddTriangle(intersection2, intersection1, vert2, vert2side);
             }
         }
-        // After postive and negative vertex and tri arrays have been created
-        // destory collision mesh and create two new ones
-        meshCreator.CreateMesh(positiveVerts.ToArray(), positiveTris.ToArray());
-        meshCreator.CreateMesh(negativeVerts.ToArray(), negativeTris.ToArray());
-        // clear vert and tri arrays?
+        // Destory the original mesh
+        Destroy(gameObject);
+        // Create two new meshes
+        meshCreator.CreateMesh(positiveMesh);
+        meshCreator.CreateMesh(negativeMesh);
+        // Clear vert and tri arrays
+        positiveMesh.verticies.Clear();
+        negativeMesh.verticies.Clear();
+        positiveMesh.triangles.Clear();
+        negativeMesh.triangles.Clear();
     }
 
-    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, List<Vector3> verticies, List<int> triangles)
+    /// <summary>
+    /// Helper method to calculate intersection point of infinite plane and triangle side
+    /// </summary>
+    /// <param name="P"></param> 
+    /// <param name="Q"></param>
+    /// <param name="d"></param>
+    /// <param name="n"></param>
+    /// <returns></returns>
+    Vector3 CalculateIntersectionPoint(Vector3 P, Vector3 Q, Vector3 d, Vector3 n)
     {
+        float denominator = Vector3.Dot(d, n);
+        // NaN check
+        if (denominator < 0.001) return P;
+        float t = Vector3.Dot((Q - P), n) / Vector3.Dot(d, n);
+        return P + t * d;
+    }
+
+    /// <summary>
+    /// Adds single triangle (verticies and indexes) to postive and negative
+    /// </summary>
+    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, bool positiveSide)
+    {
+        // Current mesh to add Triangle to
+        MeshData meshData = positiveSide ? positiveMesh : negativeMesh;
         // add verts
-        foreach (var vert in new Vector3[] { vert1, vert2, vert3 })
+        Vector3[] verts = new Vector3[] { vert1, vert2, vert3 };
+        foreach (var vert in verts)
         {
-            int index = verticies.IndexOf(vert);
+            int index = meshData.verticies.IndexOf(vert);
             // if index not found add new vert
             if (index == -1)
             {
-                verticies.Add(vert);
-                index = verticies.Count - 1;
+                meshData.verticies.Add(vert);
+                index = meshData.verticies.Count - 1;
             }
             // add index for triangle
-            triangles.Add(index);
+            meshData.triangles.Add(index);
         }
     }
 

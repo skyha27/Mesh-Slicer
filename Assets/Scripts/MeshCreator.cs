@@ -2,14 +2,19 @@ using UnityEngine;
 
 public class MeshCreator : MonoBehaviour
 {
-    public void CreateMesh(Vector3[] verts, int[] tris)
+    public void CreateMesh(MeshData meshData)
     {
-        Mesh mesh = new Mesh
+        if (meshData.verticies.Count > 0)
         {
-            vertices = verts,
-            triangles = tris
-        };
-        GameObject gameObject = new("Mesh", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody));
-        gameObject.GetComponent<MeshFilter>().mesh = mesh;
+            Mesh mesh = new()
+            {
+                vertices = meshData.verticies.ToArray(),
+                triangles = meshData.triangles.ToArray(),
+            };
+            GameObject gameObject = new("Mesh", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody));
+            gameObject.GetComponent<MeshFilter>().mesh = mesh;
+            gameObject.GetComponent<MeshRenderer>().material = new Material(Shader.Find("Standard"));
+            gameObject.GetComponent<Rigidbody>().isKinematic = true;
+        }
     }
 }
