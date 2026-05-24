@@ -120,8 +120,9 @@ public class Slicer : MonoBehaviour
         // Destory the original mesh
         Destroy(gameObject);
         // Create two new meshes
-        meshCreator.CreateMesh(positiveMesh);
-        meshCreator.CreateMesh(negativeMesh);
+        Material material = gameObject.GetComponent<MeshRenderer>().material;
+        meshCreator.CreateMesh(positiveMesh, material);
+        meshCreator.CreateMesh(negativeMesh, material);
         // Clear vert and tri arrays
         positiveMesh.vertices.Clear();
         negativeMesh.vertices.Clear();
@@ -147,7 +148,7 @@ public class Slicer : MonoBehaviour
     }
 
     /// <summary>
-    /// Adds single triangle (verticies and indexes) to postive and negative
+    /// Adds single triangle (verticies and indexes) to the either postive and negative mesh
     /// </summary>
     void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, bool positiveSide)
     {

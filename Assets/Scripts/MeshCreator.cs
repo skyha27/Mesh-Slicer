@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class MeshCreator : MonoBehaviour
 {
-    public void CreateMesh(MeshData meshData)
+    public void CreateMesh(MeshData meshData, Material originalMaterial)
     {
         if (meshData.vertices.Count > 0)
         {
@@ -11,12 +11,22 @@ public class MeshCreator : MonoBehaviour
                 vertices = meshData.vertices.ToArray(),
                 triangles = meshData.triangles.ToArray(),
             };
+            // Create new mesh gameobject
             GameObject gameObject = new("Mesh", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody), typeof(MeshCollider));
-            gameObject.GetComponent<MeshFilter>().mesh = mesh;
-            gameObject.GetComponent<MeshRenderer>().material = new Material(Shader.Find("Standard"));
-            gameObject.GetComponent<Rigidbody>().isKinematic = true;
-            gameObject.GetComponent<MeshCollider>().convex = true;
-            gameObject.GetComponent<MeshCollider>().isTrigger = true;
+            MeshFilter meshFilter = gameObject.GetComponent<MeshFilter>();
+            meshFilter.mesh = mesh;
+
+            MeshRenderer meshRenderer = gameObject.GetComponent<MeshRenderer>();
+            meshRenderer.material = originalMaterial;
+            //meshRenderer.material = new Material(Shader.Find("Standard"));
+
+            Rigidbody rigidbody = gameObject.GetComponent<Rigidbody>();
+            rigidbody.isKinematic = true;
+
+            MeshCollider meshCollider = gameObject.GetComponent<MeshCollider>();
+            meshCollider.convex = true;
+                meshCollider.isTrigger = true;
+                meshCollider.sharedMesh = mesh;
         }
     }
 }
