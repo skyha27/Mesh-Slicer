@@ -4,12 +4,12 @@ using UnityEngine;
 
 public class MeshData
 {
-    public List<Vector3> verticies;
+    public List<Vector3> vertices;
     public List<int> triangles;
 
     public MeshData()
     {
-        verticies = new List<Vector3>();
+        vertices = new List<Vector3>();
         triangles = new List<int>();
     }
 }
@@ -86,7 +86,7 @@ public class Slicer : MonoBehaviour
                 Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
 
                 //ray 3 -> ray 1 (clockwise order matters)
-                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert3 - vert1), planeWorldNorm);
 
                 // Create new triangles (clockwise winding order)
                 // top triangles
@@ -98,8 +98,8 @@ public class Slicer : MonoBehaviour
 
             // case vert 2 and vert 3 are on same side
             else if (vert2side == vert3side) {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert1 - vert3), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                Vector3 intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
 
                 AddTriangle(vert2, vert3, intersection1, vert2side);
                 AddTriangle(vert2, intersection1, intersection2, vert2side);
@@ -111,7 +111,7 @@ public class Slicer : MonoBehaviour
             else if (vert1side == vert3side)
             {
                 Vector3 intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert3 - vert2), planeWorldNorm);
+                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
 
                 AddTriangle(vert3, vert1, intersection1, vert1side);
                 AddTriangle(vert3, intersection1, intersection2, vert1side);
@@ -125,8 +125,8 @@ public class Slicer : MonoBehaviour
         meshCreator.CreateMesh(positiveMesh);
         meshCreator.CreateMesh(negativeMesh);
         // Clear vert and tri arrays
-        positiveMesh.verticies.Clear();
-        negativeMesh.verticies.Clear();
+        positiveMesh.vertices.Clear();
+        negativeMesh.vertices.Clear();
         positiveMesh.triangles.Clear();
         negativeMesh.triangles.Clear();
     }
@@ -159,12 +159,12 @@ public class Slicer : MonoBehaviour
         Vector3[] verts = new Vector3[] { vert1, vert2, vert3 };
         foreach (var vert in verts)
         {
-            int index = meshData.verticies.IndexOf(vert);
+            int index = meshData.vertices.IndexOf(vert);
             // if index not found add new vert
             if (index == -1)
             {
-                meshData.verticies.Add(vert);
-                index = meshData.verticies.Count - 1;
+                meshData.vertices.Add(vert);
+                index = meshData.vertices.Count - 1;
             }
             // add index for triangle
             meshData.triangles.Add(index);
