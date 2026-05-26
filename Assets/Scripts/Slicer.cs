@@ -30,6 +30,8 @@ public class Slicer : MonoBehaviour
     public List<Vector3> gizmosRed = new();
     public List<Vector3> gizmosBlue = new();
 
+    private List<Vector3> _intersectionPoints = new();
+
 
     void OnTriggerEnter(Collider collider)
     {
@@ -74,6 +76,9 @@ public class Slicer : MonoBehaviour
             bool vert2side = plane.GetSide(vert2);
             bool vert3side = plane.GetSide(vert3);
 
+            Vector3 intersection1 = new();
+            Vector3 intersection2 = new();
+
             // case all verts are on same side
             if (vert1side == vert2side && vert2side == vert3side) {
                 bool positiveSide = vert1side;
@@ -84,8 +89,8 @@ public class Slicer : MonoBehaviour
             // case vert 1 and 2 are on same side
             else if (vert1side == vert2side)
             {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
+                intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm);
 
                 AddTriangle(vert1, vert2, intersection1, vert1side);
                 AddTriangle(vert1, intersection1, intersection2, vert1side);
@@ -96,8 +101,8 @@ public class Slicer : MonoBehaviour
             // case vert 2 and vert 3 are on same side
             else if (vert2side == vert3side)
             {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
+                intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
 
                 AddTriangle(vert2, vert3, intersection1, vert2side);
                 AddTriangle(vert2, intersection1, intersection2, vert2side);
@@ -108,15 +113,20 @@ public class Slicer : MonoBehaviour
             // case vert 3 and vert 1 are on same side
             else if (vert1side == vert3side)
             {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
 
                 AddTriangle(vert3, vert1, intersection1, vert3side);
                 AddTriangle(vert3, intersection1, intersection2, vert3side);
 
                 AddTriangle(intersection2, intersection1, vert2, vert2side);
             }
+
+            _intersectionPoints.Add(intersection1);
+            _intersectionPoints.Add(intersection2);
         }
+        // fill empty side of mesh
+        AddMeshCap();
         // Destory the original mesh
         Destroy(gameObject);
         // Create two new meshes
@@ -168,6 +178,46 @@ public class Slicer : MonoBehaviour
             // add index for triangle
             meshData.triangles.Add(index);
         }
+    }
+
+    /// <summary>
+    /// Helper method to create the 4 total triangles that cretae a single closing plane of a split mesh
+    /// </summary>
+    void AddMeshCap()
+    {
+        // Get center vertex
+        Vector3 center = GetCenterVertex();
+
+        for (int i = 0; i < _intersectionPoints.Count; i += 2) {
+            var point1 = _intersectionPoints[i];
+            var point2 = _intersectionPoints[i + 1];
+
+            // two cases based off of normal
+            AddTriangle(point1, point2, center, true);
+            AddTriangle(point2, point1, center, true);
+        }
+    }
+
+    /// <summary>
+    /// Helper method to calculate the center vertex shared by the 4 triangles that cap a sliced mesh
+    /// Source: https://youtu.be/BVCNDUcnE1o?si=ufY0MKuA0HTiLKVc&t=172
+    /// </summary>
+    /// <returns></returns>
+    Vector3 GetCenterVertex()
+    {
+        Vector3 startingPoint = _intersectionPoints[0];
+        Vector3 furthestPoint = Vector3.zero;
+        float distance = 0f;
+
+        foreach (Vector3 point in _intersectionPoints) {
+            float currentDistance = Vector3.Distance(startingPoint, point);
+            if (currentDistance > distance)
+            {
+                distance = currentDistance;
+                furthestPoint = point;
+            }
+        }
+        return Vector3.Lerp(startingPoint, furthestPoint, 0.5f);
     }
 
     void OnDrawGizmos()
