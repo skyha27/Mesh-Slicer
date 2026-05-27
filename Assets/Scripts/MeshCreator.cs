@@ -11,6 +11,10 @@ public class MeshCreator : MonoBehaviour
                 vertices = meshData.vertices.ToArray(),
                 triangles = meshData.triangles.ToArray(),
             };
+            mesh.RecalculateBounds();
+            mesh.RecalculateNormals();
+            mesh.RecalculateUVDistributionMetrics();
+
             // Create new mesh gameobject
             GameObject gameObject = new("Mesh", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody), typeof(MeshCollider));
             MeshFilter meshFilter = gameObject.GetComponent<MeshFilter>();
@@ -24,9 +28,9 @@ public class MeshCreator : MonoBehaviour
             rigidbody.isKinematic = true;
 
             MeshCollider meshCollider = gameObject.GetComponent<MeshCollider>();
+            meshCollider.sharedMesh = mesh;
             meshCollider.convex = true;
-                meshCollider.isTrigger = true;
-                meshCollider.sharedMesh = mesh;
+            meshCollider.isTrigger = true;
         }
     }
 }

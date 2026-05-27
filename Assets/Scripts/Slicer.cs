@@ -30,6 +30,8 @@ public class Slicer : MonoBehaviour
     public List<Vector3> gizmosRed = new();
     public List<Vector3> gizmosBlue = new();
 
+    public List<Vector3> _intersectionPoints = new();
+
 
     void OnTriggerEnter(Collider collider)
     {
@@ -74,6 +76,9 @@ public class Slicer : MonoBehaviour
             bool vert2side = plane.GetSide(vert2);
             bool vert3side = plane.GetSide(vert3);
 
+            Vector3 intersection1 = new();
+            Vector3 intersection2 = new();
+
             // case all verts are on same side
             if (vert1side == vert2side && vert2side == vert3side) {
                 bool positiveSide = vert1side;
@@ -84,8 +89,8 @@ public class Slicer : MonoBehaviour
             // case vert 1 and 2 are on same side
             else if (vert1side == vert2side)
             {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
+                intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm);
 
                 AddTriangle(vert1, vert2, intersection1, vert1side);
                 AddTriangle(vert1, intersection1, intersection2, vert1side);
@@ -96,8 +101,8 @@ public class Slicer : MonoBehaviour
             // case vert 2 and vert 3 are on same side
             else if (vert2side == vert3side)
             {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
+                intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
 
                 AddTriangle(vert2, vert3, intersection1, vert2side);
                 AddTriangle(vert2, intersection1, intersection2, vert2side);
@@ -108,15 +113,22 @@ public class Slicer : MonoBehaviour
             // case vert 3 and vert 1 are on same side
             else if (vert1side == vert3side)
             {
-                Vector3 intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
-                Vector3 intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
 
                 AddTriangle(vert3, vert1, intersection1, vert3side);
                 AddTriangle(vert3, intersection1, intersection2, vert3side);
 
                 AddTriangle(intersection2, intersection1, vert2, vert2side);
             }
+
+            if (intersection1 != Vector3.zero)
+            _intersectionPoints.Add(intersection1);
+            if (intersection2 != Vector3.zero)
+            _intersectionPoints.Add(intersection2);
         }
+        // Fill the empty face of the mesh
+        FillMesh(planeWorldNorm);
         // Destory the original mesh
         Destroy(gameObject);
         // Create two new meshes
@@ -124,10 +136,9 @@ public class Slicer : MonoBehaviour
         meshCreator.CreateMesh(positiveMesh, material);
         meshCreator.CreateMesh(negativeMesh, material);
         // Clear vert and tri arrays
-        positiveMesh.vertices.Clear();
-        negativeMesh.vertices.Clear();
-        positiveMesh.triangles.Clear();
-        negativeMesh.triangles.Clear();
+        positiveMesh = new();
+        negativeMesh = new();
+        _intersectionPoints.Clear();
     }
 
     /// <summary>
@@ -158,7 +169,7 @@ public class Slicer : MonoBehaviour
         Vector3[] verts = new Vector3[] { vert1, vert2, vert3 };
         foreach (var vert in verts)
         {
-            int index = meshData.vertices.IndexOf(vert);
+            int index = meshData.vertices.FindIndex(v => Vector3.Distance(v, vert) < 0.001f);
             // if index not found add new vert
             if (index == -1)
             {
@@ -168,6 +179,65 @@ public class Slicer : MonoBehaviour
             // add index for triangle
             meshData.triangles.Add(index);
         }
+    }
+
+    void FillMesh(Vector3 planeWorldNormal)
+    {
+        Vector3 center = FindCenterVertex();
+        // Remove duplicate points
+        List<Vector3> uniquePoints = RemoveDuplicatePoints(_intersectionPoints);
+        // Sort intersection points to enable correct triangle winding order
+        SortPoints(center, uniquePoints, planeWorldNormal);
+
+        for (int i = 0; i< uniquePoints.Count; i ++)
+        {
+            Vector3 a = uniquePoints[i];
+            Vector3 b = uniquePoints[(i + 1) % uniquePoints.Count]; // modulo for wrapping (last vert connects to first vert; unit circle)
+
+            AddTriangle(center, a, b, false);
+            AddTriangle(center, b, a, true);
+        }
+    }
+
+    List<Vector3> RemoveDuplicatePoints(List<Vector3> points)
+    {
+        List<Vector3> newList = new();
+        foreach (Vector3 point in points)
+        {
+            // Tolerance instead of indexOf() checking bc... sure
+            if (!newList.Exists(p => Vector3.Distance(p, point) < 0.001f))
+            {
+                newList.Add(point);
+            }
+        }
+        return newList;
+    }
+
+    /// <summary>
+    /// Orders intersection points by the angle created between each point and the center; smallest first
+    /// </summary>
+    /// <param name="center"></param>
+    void SortPoints(Vector3 center, List<Vector3> points, Vector3 planeWorldNormal)
+    {
+        Vector3 refDir = (points[0] - center).normalized; // located on the cap plane x,y axis; functions as a local starting point for ordering; used to get y-component of angle
+        Vector3 perpDir = Vector3.Cross(planeWorldNormal, refDir).normalized; // vector perpendicular to reference direction; on same x,y plane axis; used to get x component of angle
+
+        points.Sort((a, b) =>
+        {
+            float angleA = Mathf.Atan2(Vector3.Dot(a - center, perpDir), Vector3.Dot(a - center, refDir));
+            float angleB = Mathf.Atan2(Vector3.Dot(b - center, perpDir), Vector3.Dot(b - center, refDir));
+            return angleA.CompareTo(angleB);
+        });
+    }
+
+    Vector3 FindCenterVertex()
+    {
+        Vector3 center = Vector3.zero;
+        foreach (Vector3 point in _intersectionPoints)
+        {
+            center += point;
+        }
+        return center / _intersectionPoints.Count;
     }
 
     void OnDrawGizmos()

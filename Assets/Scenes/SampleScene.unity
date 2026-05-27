@@ -146,7 +146,7 @@ Transform:
   m_GameObject: {fileID: 89258153}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.22, y: 0.674, z: -0.472}
+  m_LocalPosition: {x: -0.22, y: 0.867, z: -0.472}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -190,7 +190,9 @@ MonoBehaviour:
   meshCreator: {fileID: 755492519}
   _tip: {fileID: 1210304386}
   _base: {fileID: 104895001}
-  gizmos: []
+  gizmosRed: []
+  gizmosBlue: []
+  _intersectionPoints: []
 --- !u!1 &104895001
 GameObject:
   m_ObjectHideFlags: 0
