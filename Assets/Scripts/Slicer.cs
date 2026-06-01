@@ -169,15 +169,8 @@ public class Slicer : MonoBehaviour
         Vector3[] verts = new Vector3[] { vert1, vert2, vert3 };
         foreach (var vert in verts)
         {
-            int index = meshData.vertices.FindIndex(v => Vector3.Distance(v, vert) < 0.001f);
-            // if index not found add new vert
-            if (index == -1)
-            {
-                meshData.vertices.Add(vert);
-                index = meshData.vertices.Count - 1;
-            }
-            // add index for triangle
-            meshData.triangles.Add(index);
+            meshData.vertices.Add(vert);
+            meshData.triangles.Add(meshData.vertices.Count - 1);
         }
     }
 
