@@ -1,16 +1,19 @@
 using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 public class MeshData
 {
     public List<Vector3> vertices;
     public List<int> triangles;
+    public List<Vector2> uvs;
 
     public MeshData()
     {
         vertices = new List<Vector3>();
         triangles = new List<int>();
+        uvs = new List<Vector2>();
     }
 }
 
@@ -76,50 +79,65 @@ public class Slicer : MonoBehaviour
             bool vert2side = plane.GetSide(vert2);
             bool vert3side = plane.GetSide(vert3);
 
+            Vector2 uv1 = mesh.uv[index1];
+            Vector2 uv2 = mesh.uv[index2];
+            Vector2 uv3 = mesh.uv[index3];
+
             Vector3 intersection1 = new();
             Vector3 intersection2 = new();
+
+            float t1, t2;
 
             // case all verts are on same side
             if (vert1side == vert2side && vert2side == vert3side) {
                 bool positiveSide = vert1side;
                 // Add the single triangle
-                AddTriangle(vert1, vert2, vert3, positiveSide);
+                AddTriangle(vert1, vert2, vert3, uv1, uv2, uv3, positiveSide);
             }
 
             // case vert 1 and 2 are on same side
             else if (vert1side == vert2side)
             {
-                intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm);
-                intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert3 - vert2), planeWorldNorm, out t1);
+                intersection2 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert3 - vert1), planeWorldNorm, out t2);
 
-                AddTriangle(vert1, vert2, intersection1, vert1side);
-                AddTriangle(vert1, intersection1, intersection2, vert1side);
+                Vector2 iuv1 = LerpUV(uv2, uv3, t1);
+                Vector2 iuv2 = LerpUV(uv1, uv3, t2);
 
-                AddTriangle(intersection2, intersection1, vert3, !vert1side);
+                AddTriangle(vert1, vert2, intersection1, uv1, uv2, iuv1, vert1side);
+                AddTriangle(intersection1, intersection2, vert1, iuv1, iuv2, uv1, vert1side);
+
+                AddTriangle(intersection1, vert3, intersection2, iuv1, uv3, iuv2, !vert1side);
             }
 
             // case vert 2 and vert 3 are on same side
             else if (vert2side == vert3side)
             {
-                intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm);
-                intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert2 - vert1), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert1 - vert3), planeWorldNorm, out t1);
+                intersection2 = CalculateIntersectionPoint(vert2, planeWorldPos, (vert1 - vert2), planeWorldNorm, out t2);
 
-                AddTriangle(vert2, vert3, intersection1, vert2side);
-                AddTriangle(vert2, intersection1, intersection2, vert2side);
+                Vector2 iuv1 = LerpUV(uv3, uv1, t1);
+                Vector2 iuv2 = LerpUV(uv2, uv1, t2);
 
-                AddTriangle(intersection2, intersection1, vert1, vert1side);
+                AddTriangle(vert2, vert3, intersection1, uv2, uv3, iuv1, vert2side);
+                AddTriangle(vert2, intersection1, intersection2, uv2, iuv1, iuv2, vert2side);
+
+                AddTriangle(vert1, intersection2, intersection1, uv1, iuv2, iuv1, vert1side);
             }
 
             // case vert 3 and vert 1 are on same side
             else if (vert1side == vert3side)
             {
-                intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm);
-                intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm);
+                intersection1 = CalculateIntersectionPoint(vert1, planeWorldPos, (vert2 - vert1), planeWorldNorm, out t1);
+                intersection2 = CalculateIntersectionPoint(vert3, planeWorldPos, (vert2 - vert3), planeWorldNorm, out t2);
 
-                AddTriangle(vert3, vert1, intersection1, vert3side);
-                AddTriangle(vert3, intersection1, intersection2, vert3side);
+                Vector2 iuv1 = LerpUV(uv1, uv2, t1);
+                Vector2 iuv2 = LerpUV(uv3, uv2, t2);
 
-                AddTriangle(intersection2, intersection1, vert2, vert2side);
+                AddTriangle(vert3, vert1, intersection1, uv3, uv1, iuv1, vert3side);
+                AddTriangle(vert3, intersection1, intersection2, uv3, iuv1, iuv2, vert3side);
+
+                AddTriangle(vert2, intersection2, intersection1, uv2, iuv2, iuv1, vert2side);
             }
 
             if (intersection1 != Vector3.zero)
@@ -149,19 +167,32 @@ public class Slicer : MonoBehaviour
     /// <param name="d"></param>
     /// <param name="n"></param>
     /// <returns></returns>
-    Vector3 CalculateIntersectionPoint(Vector3 P, Vector3 Q, Vector3 d, Vector3 n)
+    Vector3 CalculateIntersectionPoint(Vector3 P, Vector3 Q, Vector3 d, Vector3 n, out float t)
     {
         float denominator = Vector3.Dot(d, n);
         // NaN check
+        t = 0.01f;
         if (Mathf.Abs(denominator) < 0.001) return P;
-        float t = Vector3.Dot((Q - P), n) / Vector3.Dot(d, n);
+        t = Vector3.Dot((Q - P), n) / Vector3.Dot(d, n);
         return P + t * d;
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="uvA"></param>
+    /// <param name="uvB"></param>
+    /// <param name="t"></param>
+    /// <returns></returns>
+    Vector2 LerpUV(Vector2 uvA, Vector2 uvB, float t)
+    {
+        return Vector2.Lerp(uvA, uvB, t);
     }
 
     /// <summary>
     /// Adds single triangle (verticies and indexes) to the either postive and negative mesh
     /// </summary>
-    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, bool positiveSide)
+    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, Vector2 uv1, Vector2 uv2, Vector2 uv3, bool positiveSide)
     {
         // Current mesh to add Triangle to
         MeshData meshData = positiveSide ? positiveMesh : negativeMesh;
@@ -169,8 +200,14 @@ public class Slicer : MonoBehaviour
         Vector3[] verts = new Vector3[] { vert1, vert2, vert3 };
         foreach (var vert in verts)
         {
+           
             meshData.vertices.Add(vert);
             meshData.triangles.Add(meshData.vertices.Count - 1);
+        }
+        Vector2[] uvs = new Vector2[] { uv1, uv2, uv3 };
+        foreach (var uv in uvs)
+        {
+            meshData.uvs.Add(uv);
         }
     }
 
@@ -187,8 +224,8 @@ public class Slicer : MonoBehaviour
             Vector3 a = uniquePoints[i];
             Vector3 b = uniquePoints[(i + 1) % uniquePoints.Count]; // modulo for wrapping (last vert connects to first vert; unit circle)
 
-            AddTriangle(center, a, b, false);
-            AddTriangle(center, b, a, true);
+            //AddTriangle(center, a, b, false);
+            //AddTriangle(center, b, a, true);
         }
     }
 

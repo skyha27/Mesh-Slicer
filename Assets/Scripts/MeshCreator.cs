@@ -10,6 +10,7 @@ public class MeshCreator : MonoBehaviour
             {
                 vertices = meshData.vertices.ToArray(),
                 triangles = meshData.triangles.ToArray(),
+                uv = meshData.uvs.ToArray(),
             };
             mesh.RecalculateBounds();
             mesh.RecalculateNormals();
