@@ -224,8 +224,8 @@ public class Slicer : MonoBehaviour
         // Remove duplicate points
         List<Vector3> uniquePoints = RemoveDuplicatePoints(_intersectionPoints);
         // Sort intersection points to enable correct triangle winding order
-        Vector3 refDir = (uniquePoints[0] - center).normalized; // located on the cap plane x,y axis; functions as a local starting point for ordering; used to get y-component of angle
-        Vector3 perpDir = Vector3.Cross(planeWorldNormal, refDir).normalized; // vector perpendicular to reference direction; on same x,y plane axis; used to get x component of angle
+        Vector3 refDir = Vector3.ProjectOnPlane(Vector3.up, planeWorldNormal).normalized; // project to get the 2D "shadow" used to get y-component of angle
+        Vector3 perpDir = Vector3.Cross(planeWorldNormal, refDir).normalized; // vector perpendicular (90 degrees) to reference direction; on same x,y plane axis; used to get x component of angle
         uniquePoints.Sort((a, b) =>
         {
             float angleA = Mathf.Atan2(Vector3.Dot(a - center, perpDir), Vector3.Dot(a - center, refDir));
