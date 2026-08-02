@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -46,7 +47,7 @@ public class Slicer : MonoBehaviour
     {
         _triggerExitTipPosition = _tip.transform.position;
 
-        // CREATE INTERSECTION PLANE
+        // create intersection plane
         Vector3 side1 = _triggerEnterTipPosition - _triggerEnterBasePosition;
         Vector3 side2 = _triggerExitTipPosition - _triggerEnterBasePosition;
         Vector3 normal = Vector3.Cross(side1, side2).normalized;
@@ -219,19 +220,49 @@ public class Slicer : MonoBehaviour
     void FillMesh(Vector3 planeWorldNormal)
     {
         Vector3 center = FindCenterVertex();
+        Vector2 centerUV = new(0.5f, 0.5f);
         // Remove duplicate points
         List<Vector3> uniquePoints = RemoveDuplicatePoints(_intersectionPoints);
         // Sort intersection points to enable correct triangle winding order
-        SortPoints(center, uniquePoints, planeWorldNormal);
-
+        Vector3 refDir = (uniquePoints[0] - center).normalized; // located on the cap plane x,y axis; functions as a local starting point for ordering; used to get y-component of angle
+        Vector3 perpDir = Vector3.Cross(planeWorldNormal, refDir).normalized; // vector perpendicular to reference direction; on same x,y plane axis; used to get x component of angle
+        uniquePoints.Sort((a, b) =>
+        {
+            float angleA = Mathf.Atan2(Vector3.Dot(a - center, perpDir), Vector3.Dot(a - center, refDir));
+            float angleB = Mathf.Atan2(Vector3.Dot(b - center, perpDir), Vector3.Dot(b - center, refDir));
+            return angleA.CompareTo(angleB);
+        });
+        // find the max distance between center and all points, to find radius/scale factor of cap
+        float radius = 0f;
+        foreach (var p in uniquePoints)
+        {
+            float distance = Vector3.Distance(p, center);
+            if (distance > radius)
+            {
+                radius = distance;
+            }
+        }
+        // create cap triangles and uvs
         for (int i = 0; i< uniquePoints.Count; i ++)
         {
             Vector3 a = uniquePoints[i];
             Vector3 b = uniquePoints[(i + 1) % uniquePoints.Count]; // modulo for wrapping (last vert connects to first vert; unit circle)
 
-            //AddTriangle(center, a, b, false);
-            //AddTriangle(center, b, a, true);
+            Vector2 uvA = ProjectUV(a, center, refDir, perpDir, radius);
+            Vector2 uvB = ProjectUV(b, center, refDir, perpDir, radius);
+
+            AddTriangle(center, a, b, centerUV, uvA, uvB, false);
+            AddTriangle(center, b, a, centerUV, uvB, uvA, true);
         }
+    }
+
+    Vector2 ProjectUV(Vector3 point, Vector3 center, Vector3 refDir, Vector3 perpDir, float radius)
+    {
+        // Project uv points onto capped faces in range [-1, 1]
+        float u = Vector3.Dot(point - center, perpDir) / radius;
+        float v = Vector3.Dot(point - center, refDir) / radius;
+        // shift uvs to range [0, 1]
+        return new Vector2(u, v) * 0.5f + new Vector2(0.5f, 0.5f);
     }
 
     List<Vector3> RemoveDuplicatePoints(List<Vector3> points)
