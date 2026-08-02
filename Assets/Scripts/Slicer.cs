@@ -151,8 +151,13 @@ public class Slicer : MonoBehaviour
         Destroy(gameObject);
         // Create two new meshes
         Material material = gameObject.GetComponent<MeshRenderer>().material;
-        meshCreator.CreateMesh(positiveMesh, material);
-        meshCreator.CreateMesh(negativeMesh, material);
+        GameObject? posObject = meshCreator.CreateMesh(positiveMesh, material);
+        GameObject? negObject = meshCreator.CreateMesh(negativeMesh, material);
+        // Horizontal Force
+        if (posObject != null && negObject != null) {
+            posObject.GetComponent<Rigidbody>().AddForce(planeWorldNorm * 2f, ForceMode.Impulse);
+            negObject.GetComponent<Rigidbody>().AddForce(-planeWorldNorm * 2f, ForceMode.Impulse);
+        }
         // Clear vert and tri arrays
         positiveMesh = new();
         negativeMesh = new();
