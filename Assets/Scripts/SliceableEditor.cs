@@ -29,7 +29,7 @@ public class SliceableEditor : Editor
         EditorGUILayout.BeginVertical();
 
         EditorGUILayout.LabelField(propertyName, EditorStyles.boldLabel);
-        EditorGUILayout.LabelField("temp", EditorStyles.miniLabel);
+        //EditorGUILayout.LabelField("temp", EditorStyles.miniLabel);
 
         EditorGUILayout.BeginHorizontal();
 

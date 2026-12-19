@@ -78,7 +78,7 @@ public class Slicer : MonoBehaviour
 
         // Get intersected object's local position
         Transform obj = collider.transform;
-        // Use plane norm localized to intersected mesh
+        // Use plane norm localized to intersected mesh for cap Material assignment
         Vector3 planeLocalNorm = obj.InverseTransformDirection(planeWorldNorm).normalized;
         float x = Mathf.Abs(planeLocalNorm.x);
         float y = Mathf.Abs(planeLocalNorm.y);
@@ -118,9 +118,9 @@ public class Slicer : MonoBehaviour
         }
 
         // Loop through every mesh (inlcuidng submeshes)
-        for (int s = 0; s < mesh.subMeshCount; s++)
+        for (int submeshIndex = 0; submeshIndex < mesh.subMeshCount; submeshIndex++)
         {
-            int[] triangles = mesh.GetTriangles(s);
+            int[] triangles = mesh.GetTriangles(submeshIndex);
 
             for (int i = 0; i < triangles.Length; i += 3)
             {
@@ -151,7 +151,7 @@ public class Slicer : MonoBehaviour
                 {
                     bool positiveSide = vert1side;
                     // Add the single triangle
-                    AddTriangle(vert1, vert2, vert3, uv1, uv2, uv3, s, positiveSide);
+                    AddTriangle(vert1, vert2, vert3, uv1, uv2, uv3, submeshIndex, positiveSide);
                 }
 
                 // case vert 1 and 2 are on same side
@@ -163,10 +163,10 @@ public class Slicer : MonoBehaviour
                     Vector2 iuv1 = LerpUV(uv2, uv3, t1);
                     Vector2 iuv2 = LerpUV(uv1, uv3, t2);
 
-                    AddTriangle(vert1, vert2, intersection1, uv1, uv2, iuv1, s, vert1side);
-                    AddTriangle(intersection1, intersection2, vert1, iuv1, iuv2, uv1, s, vert1side);
+                    AddTriangle(vert1, vert2, intersection1, uv1, uv2, iuv1, submeshIndex, vert1side);
+                    AddTriangle(intersection1, intersection2, vert1, iuv1, iuv2, uv1, submeshIndex, vert1side);
 
-                    AddTriangle(intersection1, vert3, intersection2, iuv1, uv3, iuv2, s, !vert1side);
+                    AddTriangle(intersection1, vert3, intersection2, iuv1, uv3, iuv2, submeshIndex, !vert1side);
                 }
 
                 // case vert 2 and vert 3 are on same side
@@ -178,10 +178,10 @@ public class Slicer : MonoBehaviour
                     Vector2 iuv1 = LerpUV(uv3, uv1, t1);
                     Vector2 iuv2 = LerpUV(uv2, uv1, t2);
 
-                    AddTriangle(vert2, vert3, intersection1, uv2, uv3, iuv1, s, vert2side);
-                    AddTriangle(vert2, intersection1, intersection2, uv2, iuv1, iuv2, s, vert2side);
+                    AddTriangle(vert2, vert3, intersection1, uv2, uv3, iuv1, submeshIndex, vert2side);
+                    AddTriangle(vert2, intersection1, intersection2, uv2, iuv1, iuv2, submeshIndex, vert2side);
 
-                    AddTriangle(vert1, intersection2, intersection1, uv1, iuv2, iuv1, s, vert1side);
+                    AddTriangle(vert1, intersection2, intersection1, uv1, iuv2, iuv1, submeshIndex, vert1side);
                 }
 
                 // case vert 3 and vert 1 are on same side
@@ -193,10 +193,10 @@ public class Slicer : MonoBehaviour
                     Vector2 iuv1 = LerpUV(uv1, uv2, t1);
                     Vector2 iuv2 = LerpUV(uv3, uv2, t2);
 
-                    AddTriangle(vert3, vert1, intersection1, uv3, uv1, iuv1, s, vert3side);
-                    AddTriangle(vert3, intersection1, intersection2, uv3, iuv1, iuv2, s, vert3side);
+                    AddTriangle(vert3, vert1, intersection1, uv3, uv1, iuv1, submeshIndex, vert3side);
+                    AddTriangle(vert3, intersection1, intersection2, uv3, iuv1, iuv2, submeshIndex, vert3side);
 
-                    AddTriangle(vert2, intersection2, intersection1, uv2, iuv2, iuv1, s, vert2side);
+                    AddTriangle(vert2, intersection2, intersection1, uv2, iuv2, iuv1, submeshIndex, vert2side);
                 }
 
                 if (intersection1 != Vector3.zero)
