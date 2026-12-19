@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class MeshCreator : MonoBehaviour
 {
-    public GameObject? CreateMesh(Sliceable sliceable, MeshData meshData, Material originalMaterial, Material? capMaterial = null)
+    public GameObject? CreateMesh(Sliceable sliceable, MeshData meshData, Material[] originalMaterials, Material? capMaterial = null)
     {
         if (meshData.vertices.Count == 0)
         {
@@ -11,13 +11,19 @@ public class MeshCreator : MonoBehaviour
         Mesh mesh = new()
         {
             vertices = meshData.vertices.ToArray(),
-            triangles = meshData.triangles.ToArray(),
             uv = meshData.uvs.ToArray(),
         };
 
-        mesh.subMeshCount = 2;
-        mesh.SetTriangles(meshData.triangles, 0);
-        mesh.SetTriangles(meshData.capTriangles, 1);
+        int submeshCount = meshData.submeshTriangles.Count;
+        // Add space for the cap submesh
+        mesh.subMeshCount = submeshCount + 1;
+        // Loop through all submeshes besides cap
+        for (int i = 0; i < submeshCount; i++)
+        {
+            mesh.SetTriangles(meshData.submeshTriangles[i], i);
+        }
+        // Add cap submesh
+        mesh.SetTriangles(meshData.capTriangles, submeshCount);
 
         mesh.RecalculateBounds();
         mesh.RecalculateNormals();
@@ -29,22 +35,18 @@ public class MeshCreator : MonoBehaviour
         meshFilter.mesh = mesh;
 
         MeshRenderer meshRenderer = gameObject.GetComponent<MeshRenderer>();
-        if (capMaterial)
+        Material[] materials = new Material[mesh.subMeshCount];
+
+        // Restore original materials
+        for (int i = 0; i < submeshCount; i++)
         {
-            meshRenderer.materials = new Material[]
-            {
-                originalMaterial,
-                capMaterial
-            };
+            materials[i] = i < originalMaterials.Length ? originalMaterials[i] : originalMaterials[0];
         }
-        else
-        {
-            meshRenderer.materials = new Material[]
-            {
-                originalMaterial,
-                originalMaterial
-            };
-        }
+
+        // Assign cap material
+        materials[submeshCount] = capMaterial != null ? capMaterial : originalMaterials[0];
+
+        meshRenderer.sharedMaterials = materials;
 
         Rigidbody rigidbody = gameObject.GetComponent<Rigidbody>();
         rigidbody.useGravity = true;
