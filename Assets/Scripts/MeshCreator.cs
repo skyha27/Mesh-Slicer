@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class MeshCreator : MonoBehaviour
 {
-    public GameObject? CreateMesh(MeshData meshData, Material originalMaterial)
+    public GameObject? CreateMesh(Sliceable sliceable, MeshData meshData, Material originalMaterial, Material? capMaterial = null)
     {
         if (meshData.vertices.Count == 0)
         {
@@ -14,22 +14,46 @@ public class MeshCreator : MonoBehaviour
             triangles = meshData.triangles.ToArray(),
             uv = meshData.uvs.ToArray(),
         };
+
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(meshData.triangles, 0);
+        mesh.SetTriangles(meshData.capTriangles, 1);
+
         mesh.RecalculateBounds();
         mesh.RecalculateNormals();
         mesh.RecalculateUVDistributionMetrics();
 
         // Create new mesh gameobject
-        GameObject gameObject = new("Mesh", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody), typeof(MeshCollider), typeof(MeshCollider));
+        GameObject gameObject = new("Mesh", typeof(MeshFilter), typeof(MeshRenderer), typeof(Rigidbody), typeof(MeshCollider), typeof(MeshCollider), typeof(Sliceable));
         MeshFilter meshFilter = gameObject.GetComponent<MeshFilter>();
         meshFilter.mesh = mesh;
 
         MeshRenderer meshRenderer = gameObject.GetComponent<MeshRenderer>();
-        meshRenderer.material = originalMaterial;
-        //meshRenderer.material = new Material(Shader.Find("Standard"));
+        if (capMaterial)
+        {
+            meshRenderer.materials = new Material[]
+            {
+                originalMaterial,
+                capMaterial
+            };
+        }
+        else
+        {
+            meshRenderer.materials = new Material[]
+            {
+                originalMaterial,
+                originalMaterial
+            };
+        }
 
         Rigidbody rigidbody = gameObject.GetComponent<Rigidbody>();
-        //rigidbody.isKinematic = true;
         rigidbody.useGravity = true;
+
+        Sliceable sliceabeScript = gameObject.GetComponent<Sliceable>();
+        sliceabeScript.maintainMaterial = sliceable.maintainMaterial;
+        sliceabeScript.XY = sliceable.XY;
+        sliceabeScript.XZ = sliceable.XZ;
+        sliceabeScript.YZ = sliceable.YZ;
 
         MeshCollider[] meshColliders = gameObject.GetComponents<MeshCollider>();
         meshColliders[0].sharedMesh = mesh;

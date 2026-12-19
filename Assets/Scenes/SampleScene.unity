@@ -133,7 +133,7 @@ GameObject:
   m_Layer: 0
   m_Name: Slicer
   m_TagString: Untagged
-  m_Icon: {fileID: 0}
+  m_Icon: {fileID: 2800000, guid: 99ddbec54a8625049a5d8ec88804ec4f, type: 3}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
@@ -191,9 +191,6 @@ MonoBehaviour:
   meshCreator: {fileID: 755492519}
   _tip: {fileID: 1210304386}
   _base: {fileID: 104895001}
-  gizmosRed: []
-  gizmosBlue: []
-  _intersectionPoints: []
 --- !u!1 &104895001
 GameObject:
   m_ObjectHideFlags: 0
@@ -902,6 +899,7 @@ GameObject:
   - component: {fileID: 1634362061}
   - component: {fileID: 1634362062}
   - component: {fileID: 1634362063}
+  - component: {fileID: 1634362064}
   m_Layer: 0
   m_Name: Cube
   m_TagString: Untagged
@@ -1051,6 +1049,22 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1634362064
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1634362056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78ee6d5b0f436a144a81fb24e187245c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Sliceable
+  maintainMaterial: 1
+  XY: {fileID: 2100000, guid: bd36db4b78e528b44b3a6f67fab2c2ed, type: 2}
+  XZ: {fileID: 2100000, guid: eab60d0d55a6f324bac7cd51385253c8, type: 2}
+  YZ: {fileID: 2100000, guid: 6bf73fb433ec9a047afc0f97758c1637, type: 2}
 --- !u!1001 &2038514240
 PrefabInstance:
   m_ObjectHideFlags: 0
