@@ -11,13 +11,22 @@ public class MeshData
     public List<Vector3> vertices;
     public List<int> triangles;
     public List<Vector2> uvs;
+    public List<int> capTriangles;
 
     public MeshData()
     {
         vertices = new List<Vector3>();
         triangles = new List<int>();
         uvs = new List<Vector2>();
+        capTriangles = new List<int>();
     }
+}
+
+public enum Orientation
+{
+    XY = 0,
+    XZ = 1,
+    YZ = 2
 }
 
 public class Slicer : MonoBehaviour
@@ -64,11 +73,33 @@ public class Slicer : MonoBehaviour
         // Create plane and set normal and pos
         Plane plane = new (planeWorldNorm, planeWorldPos);
 
-        // split the triangles
-        SplitTriangles(plane, collider.gameObject, planeWorldNorm, planeWorldPos);
+        // Get intersected object's local position
+        Transform obj = collider.transform;
+        float x = Mathf.Abs(Vector3.Dot(planeWorldNorm, obj.right));
+        float y = Mathf.Abs(Vector3.Dot(planeWorldNorm, obj.up));
+        float z = Mathf.Abs(Vector3.Dot(planeWorldNorm, obj.forward));
+
+        Orientation orientation = 0;
+
+        // Classify closest intersection plane by the smallest angle between vectors
+        if (x >= y && x >= z)
+        {
+            orientation = Orientation.YZ;
+        }
+        else if (y >= x && y >= z)
+        {
+            orientation = Orientation.XZ;
+        }
+        else if (z >= x && z >= y)
+        {
+            orientation = Orientation.XY;
+        }
+
+        // Split the triangles
+        SplitTriangles(plane, collider.gameObject, planeWorldNorm, planeWorldPos, orientation);
     }
 
-    void SplitTriangles(Plane plane, GameObject gameObject, Vector3 planeWorldNorm, Vector3 planeWorldPos)
+    void SplitTriangles(Plane plane, GameObject gameObject, Vector3 planeWorldNorm, Vector3 planeWorldPos, Orientation orientation)
     {
         var mesh = gameObject.GetComponent<MeshFilter>().mesh;
 
@@ -157,9 +188,38 @@ public class Slicer : MonoBehaviour
         // Destory the original mesh
         Destroy(gameObject);
         // Create two new meshes
-        Material material = gameObject.GetComponent<MeshRenderer>().material;
-        GameObject? posObject = meshCreator.CreateMesh(positiveMesh, material);
-        GameObject? negObject = meshCreator.CreateMesh(negativeMesh, material);
+        Material originalMaterial = gameObject.GetComponent<MeshRenderer>().material;
+
+
+        // Get pass the orientation material
+        Sliceable sliceable = gameObject.GetComponent<Sliceable>();
+        GameObject? posObject;
+        GameObject? negObject;
+        if (sliceable.maintainMaterial)
+        {
+            posObject = meshCreator.CreateMesh(sliceable, positiveMesh, originalMaterial);
+            negObject = meshCreator.CreateMesh(sliceable, negativeMesh, originalMaterial);
+        }
+        else
+        {
+            // Set the cap's material depending on slicing plane orientation
+            Material capMaterial = null;
+            switch (orientation)
+            {
+                case Orientation.XY:
+                    capMaterial = sliceable.XY;
+                    break;
+                case Orientation.XZ:
+                    capMaterial = sliceable.XZ;
+                    break;
+                case Orientation.YZ:
+                    capMaterial = sliceable.YZ;
+                    break;
+        }
+            posObject = meshCreator.CreateMesh(sliceable, positiveMesh, originalMaterial, capMaterial);
+            negObject = meshCreator.CreateMesh(sliceable, negativeMesh, originalMaterial, capMaterial);
+        }
+
         // Horizontal Force
         if (posObject != null && negObject != null) {
             posObject.GetComponent<Rigidbody>().AddForce(planeWorldNorm * 2f, ForceMode.Impulse);
@@ -204,7 +264,7 @@ public class Slicer : MonoBehaviour
     /// <summary>
     /// Adds single triangle (verticies and indexes) to the either postive and negative mesh
     /// </summary>
-    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, Vector2 uv1, Vector2 uv2, Vector2 uv3, bool positiveSide)
+    void AddTriangle(Vector3 vert1, Vector3 vert2, Vector3 vert3, Vector2 uv1, Vector2 uv2, Vector2 uv3, bool positiveSide, bool isCap = false)
     {
         // Current mesh to add Triangle to
         MeshData meshData = positiveSide ? positiveMesh : negativeMesh;
@@ -212,9 +272,15 @@ public class Slicer : MonoBehaviour
         Vector3[] verts = new Vector3[] { vert1, vert2, vert3 };
         foreach (var vert in verts)
         {
-           
             meshData.vertices.Add(vert);
-            meshData.triangles.Add(meshData.vertices.Count - 1);
+            if (isCap)
+            {
+                meshData.capTriangles.Add(meshData.vertices.Count - 1);
+            }
+            else 
+            {
+                meshData.triangles.Add(meshData.vertices.Count - 1);
+            }
         }
         Vector2[] uvs = new Vector2[] { uv1, uv2, uv3 };
         foreach (var uv in uvs)
@@ -257,8 +323,8 @@ public class Slicer : MonoBehaviour
             Vector2 uvA = ProjectUV(a, center, refDir, perpDir, radius);
             Vector2 uvB = ProjectUV(b, center, refDir, perpDir, radius);
 
-            AddTriangle(center, a, b, centerUV, uvA, uvB, false);
-            AddTriangle(center, b, a, centerUV, uvB, uvA, true);
+            AddTriangle(center, a, b, centerUV, uvA, uvB, false, true);
+            AddTriangle(center, b, a, centerUV, uvB, uvA, true, true);
         }
     }
 
