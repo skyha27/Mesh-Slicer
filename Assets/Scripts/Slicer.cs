@@ -1,6 +1,8 @@
 using NUnit.Framework;
 using System.Collections.Generic;
 using System.Collections.Specialized;
+using Unity.VisualScripting;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -20,6 +22,15 @@ public class MeshData
 
 public class Slicer : MonoBehaviour
 {
+    // Inspector UI
+    [InitializeOnLoadMethod]
+    static void SetSlicerIcon()
+    {
+        Texture2D icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Images/slicer_icon.png");
+        MonoScript script = MonoScript.FromMonoBehaviour(FindObjectOfType<Slicer>());
+        EditorGUIUtility.SetIconForObject(script, icon);
+    }
+
     public MeshCreator meshCreator;
     public GameObject _tip;
     public GameObject _base;
@@ -30,12 +41,7 @@ public class Slicer : MonoBehaviour
 
     public MeshData positiveMesh = new();
     public MeshData negativeMesh = new();
-
-    public List<Vector3> gizmosRed = new();
-    public List<Vector3> gizmosBlue = new();
-
-    public List<Vector3> _intersectionPoints = new();
-
+    private List<Vector3> _intersectionPoints = new();
 
     void OnTriggerEnter(Collider collider)
     {
@@ -304,19 +310,5 @@ public class Slicer : MonoBehaviour
             center += point;
         }
         return center / _intersectionPoints.Count;
-    }
-
-    void OnDrawGizmos()
-    {
-        Gizmos.color = (Color.red);
-        foreach (var gizmos in gizmosRed)
-        {
-            Gizmos.DrawSphere(gizmos, 0.1f);
-        }
-        Gizmos.color = Color.blue;
-        foreach (var gizmos in gizmosBlue)
-        {
-            Gizmos.DrawSphere(gizmos, 0.1f);
-        }
     }
 }
