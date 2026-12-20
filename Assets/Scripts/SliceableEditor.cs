@@ -14,8 +14,20 @@ public class SliceableEditor : Editor
             serializedObject.FindProperty("maintainMaterial")
         );
 
+        EditorGUILayout.LabelField(
+            "Preserves the original object's materials when sliced.",
+            EditorStyles.miniLabel
+        );
+
         EditorGUILayout.Space();
+
         EditorGUILayout.LabelField("Cap Materials", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField(
+            "Materials applied to generated surfaces along each plane aligned to the local sliced object's orientation.",
+            EditorStyles.wordWrappedMiniLabel
+        );
+
+        EditorGUILayout.Space(4);
 
         DrawMaterial("XY", sliceable.XY);
         DrawMaterial("XZ", sliceable.XZ);
@@ -29,7 +41,6 @@ public class SliceableEditor : Editor
         EditorGUILayout.BeginVertical();
 
         EditorGUILayout.LabelField(propertyName, EditorStyles.boldLabel);
-        //EditorGUILayout.LabelField("temp", EditorStyles.miniLabel);
 
         EditorGUILayout.BeginHorizontal();
 
